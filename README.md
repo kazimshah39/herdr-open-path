@@ -19,7 +19,7 @@ Keep Herdr mouse capture enabled (the default). No extra key binding is needed. 
 - **Folder link:** opens directly in Finder.
 - **File link:** opens in Zed by default. Line and column are used when supplied.
 - **Relative link:** resolved from the clicked pane's working directory.
-- **Plain text isn't a link.** Paths in backticks or logs stay plain text unless the agent emits them as actual terminal hyperlinks. The plugin runs on the Mac hosting Herdr; it does not translate SSH paths.
+- **Plain text isn't a link.** The plugin handles terminal hyperlinks, not plain text. For [Pi](https://pi.dev), install [Pi Clickable Paths](https://github.com/kazimshah39/pi-clickable-paths) to turn paths in finished replies into links, including in reopened sessions. The plugin runs on the Mac hosting Herdr; it does not translate SSH paths.
 
 | Link destination | Result |
 | --- | --- |
@@ -34,6 +34,8 @@ To try both routes without an agent, run these in a Herdr pane and **Ctrl-click*
 printf '\033]8;;file:///Applications/\033\\Open Applications\033]8;;\033\\\n'
 printf '\033]8;;file:///etc/hosts#L2\033\\Open hosts at line 2\033]8;;\033\\\n'
 ```
+
+<a id="configuration"></a>
 
 ## Switch to VS Code
 
