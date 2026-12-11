@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test using macOS Python
+        run: /usr/bin/python3 -m unittest discover -s tests -v
+      - name: Install verified Herdr release
+        env:
+          HERDR_ASSET: herdr-macos-aarch64
+          HERDR_SHA256: fb77c2232a05a8035421382c894392f4174e4e38a18e48af3dd0290157c3a7e2
+        shell: bash
+        run: |
+          set -euo pipefail
+          directory="$RUNNER_TEMP/herdr-bin"
+          mkdir -p "$directory"
+          curl --fail --location --retry 3 --output "$directory/herdr" \
+            "https://github.com/herdrdev/herdr/releases/download/v0.9.5/$HERDR_ASSET"
+          printf '%s  %s\n' "$HERDR_SHA256" "$directory/herdr" | shasum -a 256 -c -
+          chmod +x "$directory/herdr"
+          "$directory/herdr" --version
+          printf 'HERDR_TEST_BIN=%s\n' "$directory/herdr" >> "$GITHUB_ENV"
+      - name: Test plugin dispatch in an isolated Herdr server
+        run: /usr/bin/python3 tests/integration_herdr.py
