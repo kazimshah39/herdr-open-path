@@ -35,9 +35,7 @@ printf '\033]8;;file:///Applications/\033\\Open Applications\033]8;;\033\\\n'
 printf '\033]8;;file:///etc/hosts#L2\033\\Open hosts at line 2\033]8;;\033\\\n'
 ```
 
-<a id="configuration"></a>
-
-## Switch to VS Code
+## Configuration
 
 Run `herdr plugin config-dir herdr-open-path` to find the settings folder. Put this in its `config.json`:
 
