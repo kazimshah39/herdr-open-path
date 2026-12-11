@@ -2,28 +2,30 @@
 
 [![CI](https://github.com/kazimshah39/herdr-open-path/actions/workflows/ci.yml/badge.svg)](https://github.com/kazimshah39/herdr-open-path/actions/workflows/ci.yml) [![MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A macOS plugin for [Herdr](https://herdr.dev). **Ctrl-click a file link to open it in your editor, or a folder link to open it in Finder.** No picker, no Pi changes, and no changes to your Mac's default apps.
+A macOS plugin for [Herdr](https://herdr.dev). **Ctrl-click a local link to open it in your editor or Finder.** Archive links reveal the archive in Finder without extracting it. No picker, no Pi changes, and no changes to your Mac's default apps.
 
 ## Install
 
-Requires **Herdr 0.9.0 or later**, Python 3.9+ at `/usr/bin/python3` (included with the Xcode Command Line Tools), and the Zed or VS Code command-line tool.
+Requires **Herdr 0.9.0 or later** and Python 3.9+ at `/usr/bin/python3` (included with the Xcode Command Line Tools). Opening files in an editor also requires the Zed or VS Code command-line tool.
 
 ```sh
 herdr plugin install kazimshah39/herdr-open-path
 ```
 
-Keep Herdr mouse capture enabled (the default). No extra key binding is needed. To install a specific release, add `--ref v0.1.0`. Use `herdr plugin update herdr-open-path` to refresh a GitHub install.
+Keep Herdr mouse capture enabled (the default) and use **Ctrl-click**. If mouse capture is disabled, the outer terminal (such as Ghostty) handles links instead and may open the file with its macOS default app. No extra key binding is needed. To install a specific release, pass its tag with `--ref`. Use `herdr plugin update herdr-open-path` to refresh an unpinned GitHub install.
 
 ## Use
 
 - **Folder link:** opens directly in Finder.
-- **File link:** opens in Zed by default. Line and column are used when supplied.
+- **Archive link:** selects the archive in Finder without opening or extracting it. This covers ZIP, TAR, 7z, RAR, and common compressed formats such as `.tar.gz` and `.tar.xz`.
+- **Other file link:** opens in Zed by default. Line and column are used when supplied.
 - **Relative link:** resolved from the clicked pane's working directory.
 - **Plain text isn't a link.** The plugin handles terminal hyperlinks, not plain text. For [Pi](https://pi.dev), install [Pi Clickable Paths](https://github.com/kazimshah39/pi-clickable-paths) to turn paths in finished replies into links, including in reopened sessions. The plugin runs on the Mac hosting Herdr; it does not translate SSH paths.
 
 | Link destination | Result |
 | --- | --- |
 | `file:///Users/me/project/docs/` | Finder opens the folder |
+| `file:///Users/me/Downloads/build.zip` | Finder selects the ZIP without extracting it |
 | `file:///Users/me/project/src/main.py#L42:7` | Editor opens at line 42, column 7 |
 | `src/main.py:42` | Editor opens at line 42, relative to the clicked pane |
 | `/Users/me/project/src/main.py:42-50` | Editor opens at the start of the range |

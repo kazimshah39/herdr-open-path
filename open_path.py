@@ -29,6 +29,10 @@ COLON_POSITION = re.compile(rf":{NUMBER}(?::{NUMBER}|-{NUMBER})?$")
 HASH_POSITION = re.compile(rf"L{NUMBER}(?::{NUMBER}|-L?{NUMBER}|C{NUMBER})?", re.I)
 BAD_ESCAPE = re.compile(r"%(?![0-9a-f]{2})", re.I)
 ENCODED_SEPARATOR = re.compile(r"%2f|%5c", re.I)
+ARCHIVE_SUFFIXES = frozenset({
+    ".zip", ".zipx", ".tar", ".tgz", ".tbz", ".tbz2", ".txz", ".tzst",
+    ".gz", ".bz2", ".xz", ".zst", ".7z", ".rar",
+})
 EDITOR_FALLBACKS = {
     "zed": ("zed", "/usr/local/bin/zed", "/Applications/Zed.app/Contents/MacOS/cli"),
     "vscode": ("code", "/usr/local/bin/code", "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code"),
@@ -137,10 +141,15 @@ def config_from(directory):
     return content
 
 
-def launch_args(target, config):
-    if target.path.is_dir():
-        return ["/usr/bin/open", "-a", "Finder", str(target.path)]
+def finder_args(path):
+    if path.is_dir():
+        return ["/usr/bin/open", "-a", "Finder", str(path)]
+    if path.suffix.lower() in ARCHIVE_SUFFIXES:
+        return ["/usr/bin/open", "-R", str(path)]
+    return None
 
+
+def editor_args(target, config):
     editor = config.get("editor", "zed")
     if not isinstance(editor, str) or editor not in EDITOR_FALLBACKS:
         raise OpenPathError("Set 'editor' to 'zed' or 'vscode' in config.json.")
@@ -169,8 +178,10 @@ def main():
         if not isinstance(context, dict):
             raise OpenPathError("Invalid Herdr pane context.")
         target = resolve_target(link, context.get("focused_pane_cwd"))
-        config = {} if target.path.is_dir() else config_from(os.environ.get("HERDR_PLUGIN_CONFIG_DIR"))
-        subprocess.run(launch_args(target, config), check=True)
+        command = finder_args(target.path)
+        if command is None:
+            command = editor_args(target, config_from(os.environ.get("HERDR_PLUGIN_CONFIG_DIR")))
+        subprocess.run(command, check=True)
     except (OpenPathError, OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as exc:
         print(f"Herdr Open Path: {exc}", file=sys.stderr)
         return 1

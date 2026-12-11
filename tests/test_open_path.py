@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from open_path import OpenPathError, Target, config_from, launch_args, main, resolve_target
+from open_path import OpenPathError, Target, config_from, editor_args, finder_args, main, resolve_target
 
 
 class OpenPathTests(unittest.TestCase):
@@ -42,8 +42,31 @@ class OpenPathTests(unittest.TestCase):
         self.assertEqual(resolve_target(path.as_uri()), Target(path))
 
     def test_folder_command_does_not_need_an_editor(self):
-        target = resolve_target(self.file.parent.as_uri() + "/")
-        self.assertEqual(launch_args(target, {}), ["/usr/bin/open", "-a", "Finder", str(self.file.parent)])
+        folder = self.root / "folder.zip"
+        folder.mkdir()
+        target = resolve_target(folder.as_uri() + "/")
+        self.assertEqual(finder_args(target.path), ["/usr/bin/open", "-a", "Finder", str(folder)])
+
+    def test_archive_names_route_to_finder_reveal(self):
+        for name in ("WorkPier build.ZIP", "build.tar.gz", "bundle.7z", "bundle.rar"):
+            with self.subTest(name=name):
+                archive = self.root / name
+                archive.touch()
+                target = resolve_target(archive.as_uri())
+                self.assertEqual(finder_args(target.path), ["/usr/bin/open", "-R", str(archive)])
+        ordinary = self.root / "archive.zip.md"
+        ordinary.touch()
+        self.assertIsNone(finder_args(ordinary))
+
+    def test_archive_click_is_independent_of_editor_config(self):
+        archive = self.root / "archive.zip"
+        archive.touch()
+        (self.root / "config.json").write_text("not valid JSON")
+        env = {"HERDR_PLUGIN_CLICKED_URL": archive.as_uri() + "#L12:4",
+               "HERDR_PLUGIN_CONFIG_DIR": self.cwd}
+        with patch.dict(os.environ, env, clear=True), patch("open_path.subprocess.run") as run:
+            self.assertEqual(main(), 0)
+            run.assert_called_once_with(["/usr/bin/open", "-R", str(archive)], check=True)
 
     def test_invalid_and_nonlocal_targets_rejected(self):
         for link in ("https://example.com/README.md", "file://another-mac/etc/hosts", "//server/share",
@@ -60,9 +83,9 @@ class OpenPathTests(unittest.TestCase):
     def test_editor_arguments_are_separate(self):
         target = Target(self.file, 42, 7)
         with patch("open_path.shutil.which", side_effect=lambda name: f"/fake/{name}"):
-            self.assertEqual(launch_args(target, {}), ["/fake/zed", f"{self.file}:42:7"])
-            self.assertEqual(launch_args(target, {"editor": "vscode"}), ["/fake/code", "--goto", f"{self.file}:42:7"])
-            self.assertEqual(launch_args(Target(self.file), {"editor": "vscode"}), ["/fake/code", str(self.file)])
+            self.assertEqual(editor_args(target, {}), ["/fake/zed", f"{self.file}:42:7"])
+            self.assertEqual(editor_args(target, {"editor": "vscode"}), ["/fake/code", "--goto", f"{self.file}:42:7"])
+            self.assertEqual(editor_args(Target(self.file), {"editor": "vscode"}), ["/fake/code", str(self.file)])
 
     def test_config_and_missing_editor(self):
         self.assertEqual(config_from(self.root), {})
@@ -70,7 +93,7 @@ class OpenPathTests(unittest.TestCase):
         config = config_from(self.root)
         with patch("open_path.shutil.which", return_value=None) as which:
             with self.assertRaisesRegex(OpenPathError, "Cannot find the vscode CLI"):
-                launch_args(Target(self.file), config)
+                editor_args(Target(self.file), config)
             which.assert_called_once_with("/Applications/My Code")
 
     def test_herdr_invocation_uses_clicked_pane(self):
