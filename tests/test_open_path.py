@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from open_path import OpenPathError, Target, config_from, editor_args, finder_args, main, resolve_target
+from open_path import OpenPathError, Target, config_from, desktop_target, editor_args, finder_args, main, resolve_target
 
 
 class OpenPathTests(unittest.TestCase):
@@ -102,6 +102,28 @@ class OpenPathTests(unittest.TestCase):
         with patch.dict(os.environ, env, clear=True), patch("open_path.shutil.which", return_value="/fake/zed"), patch("open_path.subprocess.run") as run:
             self.assertEqual(main(), 0)
             run.assert_called_once_with(["/fake/zed", f"{self.plain}:17:2"], check=True)
+
+    def test_desktop_links(self):
+        path = str(self.file)
+        cases = (
+            ({"raw": "src/x.py:42:7.", "path": path, "line": 42, "column": 7}, Target(self.file, 42, 7)),
+            ({"raw": self.file.as_uri() + "#L42:7", "path": path}, Target(self.file, 42, 7)),
+            ({"raw": self.file.as_uri() + "?plain=1", "path": path}, Target(self.file)),
+            ({"raw": str(self.root), "path": str(self.root)}, Target(self.root)),
+        )
+        for link, target in cases:
+            with self.subTest(raw=link["raw"]):
+                self.assertEqual(desktop_target(link), target)
+        for link in (None, {"raw": "x", "path": None}, {"raw": "x", "path": str(self.root / "missing")}):
+            with self.subTest(link=link), self.assertRaises(OpenPathError):
+                desktop_target(link)
+
+    def test_desktop_archive_revealed(self):
+        archive = self.root / "build.tar.gz"
+        archive.touch()
+        with patch("open_path.subprocess.run") as run:
+            self.assertEqual(main(["--desktop", json.dumps({"raw": str(archive), "path": str(archive)})]), 0)
+            run.assert_called_once_with(["/usr/bin/open", "-R", str(archive)], check=True)
 
 
 if __name__ == "__main__":

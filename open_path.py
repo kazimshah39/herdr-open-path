@@ -171,16 +171,39 @@ def editor_args(target, config):
     return [command, "--goto", arg] if editor == "vscode" and target.line else [command, arg]
 
 
-def main():
+def desktop_target(link):
+    """The desktop app has already checked the path; file URLs still need their line."""
+    if not isinstance(link, dict) or not isinstance(link.get("path"), str):
+        raise OpenPathError("Herdr did not provide a local path.")
+    path = Path(link["path"])
+    if not path.is_absolute() or not existing(path):
+        raise OpenPathError("The linked file or folder does not exist.")
+    raw = link.get("raw")
+    if isinstance(raw, str) and raw.lower().startswith("file:"):
+        try:
+            return resolve_target(raw)
+        except OpenPathError:
+            pass
+    return Target(path.resolve(), int(link.get("line") or 0), int(link.get("column") or 0))
+
+
+def request(args):
+    """Return the target and settings folder for the Herdr version that called us."""
+    if args[:1] == ["--desktop"] and len(args) == 2:
+        return desktop_target(json.loads(args[1])), Path.home() / ".config" / "herdr-open-path"
+    context = json.loads(os.environ.get("HERDR_PLUGIN_CONTEXT_JSON", "{}"))
+    if not isinstance(context, dict):
+        raise OpenPathError("Invalid Herdr pane context.")
+    target = resolve_target(os.environ.get("HERDR_PLUGIN_CLICKED_URL", ""), context.get("focused_pane_cwd"))
+    return target, os.environ.get("HERDR_PLUGIN_CONFIG_DIR")
+
+
+def main(args=()):
     try:
-        link = os.environ.get("HERDR_PLUGIN_CLICKED_URL", "")
-        context = json.loads(os.environ.get("HERDR_PLUGIN_CONTEXT_JSON", "{}"))
-        if not isinstance(context, dict):
-            raise OpenPathError("Invalid Herdr pane context.")
-        target = resolve_target(link, context.get("focused_pane_cwd"))
+        target, config = request(list(args))
         command = finder_args(target.path)
         if command is None:
-            command = editor_args(target, config_from(os.environ.get("HERDR_PLUGIN_CONFIG_DIR")))
+            command = editor_args(target, config_from(config))
         subprocess.run(command, check=True)
     except (OpenPathError, OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as exc:
         print(f"Herdr Open Path: {exc}", file=sys.stderr)
@@ -189,4 +212,4 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

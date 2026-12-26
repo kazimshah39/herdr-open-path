@@ -2,9 +2,28 @@
 
 [![CI](https://github.com/kazimshah39/herdr-open-path/actions/workflows/ci.yml/badge.svg)](https://github.com/kazimshah39/herdr-open-path/actions/workflows/ci.yml) [![MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A macOS plugin for [Herdr](https://herdr.dev). **Ctrl-click a local link to open it in your editor or Finder.** Archive links reveal the archive in Finder without extracting it. No picker, no Pi changes, and no changes to your Mac's default apps.
+A macOS add-on for [Herdr](https://herdr.dev), for both the desktop app and the terminal multiplexer. **Click a local link to open it in your editor or Finder:** Cmd-click in the desktop app, Ctrl-click in the multiplexer. Archive links reveal the archive in Finder without extracting it. No picker, no Pi changes, and no changes to your Mac's default apps.
 
-## Install
+## Install in the desktop app
+
+Requires Herdr desktop 0.1.21 or later and Python 3 at `/usr/bin/python3` (Xcode Command Line Tools). The folder must be named `herdr-open-path`:
+
+```sh
+git clone https://github.com/kazimshah39/herdr-open-path.git ~/.config/herdr-app/mods/herdr-open-path
+herdr-app check ~/.config/herdr-app/mods/herdr-open-path
+```
+
+Herdr's built-in layouts can't use link add-ons. Make your own copy of the layout once:
+
+```sh
+herdr-app do layout.clone '{"name":"main","as":"my-layout"}'
+```
+
+Herdr adds the mod to your copy. If it doesn't, add `"link_handlers": ["herdr-open-path"]` at the top level of `~/.config/herdr-app/layouts/my-layout.json`. Your copy no longer gets layout updates from Herdr. To go back, choose the original layout in Settings.
+
+**Cmd-click** a link or a plain path such as `src/main.py:42`. Links from SSH machines are left to Herdr. Settings are in `~/.config/herdr-open-path/config.json`, with the same options as [below](#configuration).
+
+## Install in the terminal multiplexer
 
 Requires **Herdr 0.9.0 or later** and Python 3.9+ at `/usr/bin/python3` (included with the Xcode Command Line Tools). Opening files in an editor also requires the Zed or VS Code command-line tool.
 

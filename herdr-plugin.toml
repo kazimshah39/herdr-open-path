@@ -1,6 +1,6 @@
 id = "herdr-open-path"
 name = "Herdr Open Path"
-version = "0.1.1"
+version = "0.2.0"
 min_herdr_version = "0.9.0"
 description = "Ctrl-click local links to open files in your editor, open folders in Finder, or reveal archives without extracting."
 platforms = ["macos"]
